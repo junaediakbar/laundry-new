@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useState, useTransition } from "react"
+import { useEffect, useMemo, useRef, useState, useTransition } from "react"
 import { toast } from "react-toastify"
 
 import { formatOrderItemQtyDescription } from "@/lib/order-item-display"
@@ -737,6 +737,7 @@ function TaskGroup({
   getPercent: (taskKey: string, fallbackPercent: number) => number
   onSubmit: (formData: FormData) => void
 }) {
+  const [confirming, setConfirming] = useState<ConfirmRequest | null>(null)
   const total = tasks.reduce((sum, t) => sum + getPercent(t.key, t.percent), 0)
   return (
     <div className="space-y-3">
@@ -791,24 +792,35 @@ function TaskGroup({
                 </div>
                 {isMine ? (
                   <Button
-                    type="submit"
+                    type="button"
                     size="sm"
                     variant="outline"
                     disabled={pending}
-                    onClick={(e) => {
-                      if (!confirm(`Batalkan pengerjaan "${task.label}"?`)) e.preventDefault()
-                    }}
+                    onClick={(e) =>
+                      setConfirming({
+                        form: e.currentTarget.form!,
+                        title: "Batalkan pengerjaan?",
+                        message: `Nama Anda akan dihapus dari "${task.label}" (${title}).`,
+                        confirmLabel: "Ya, batalkan",
+                        destructive: true,
+                      })
+                    }
                   >
                     Batalkan
                   </Button>
                 ) : canClaim ? (
                   <Button
-                    type="submit"
+                    type="button"
                     size="sm"
                     disabled={pending}
-                    onClick={(e) => {
-                      if (!confirm(`Anda yang mengerjakan "${task.label}"?`)) e.preventDefault()
-                    }}
+                    onClick={(e) =>
+                      setConfirming({
+                        form: e.currentTarget.form!,
+                        title: "Ambil pekerjaan ini?",
+                        message: `"${task.label}" (${title}) akan dicatat atas nama Anda.`,
+                        confirmLabel: "Ya, saya kerjakan",
+                      })
+                    }
                   >
                     Saya kerjakan
                   </Button>
@@ -845,6 +857,84 @@ function TaskGroup({
           )
         })}
       </div>
+      <ConfirmDialog
+        request={confirming}
+        pending={pending}
+        onCancel={() => setConfirming(null)}
+        onConfirm={() => {
+          confirming?.form.requestSubmit()
+          setConfirming(null)
+        }}
+      />
     </div>
+  )
+}
+
+type ConfirmRequest = {
+  form: HTMLFormElement
+  title: string
+  message: string
+  confirmLabel: string
+  destructive?: boolean
+}
+
+/** Modal konfirmasi berbasis <dialog> native (Esc, backdrop, fokus terkunci). */
+function ConfirmDialog({
+  request,
+  pending,
+  onConfirm,
+  onCancel,
+}: {
+  request: ConfirmRequest | null
+  pending: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const d = ref.current
+    if (!d) return
+    if (request && !d.open) d.showModal()
+    if (!request && d.open) d.close()
+  }, [request])
+
+  return (
+    <dialog
+      ref={ref}
+      onClose={onCancel}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onCancel()
+      }}
+      className="m-auto w-[min(92vw,24rem)] rounded-lg border bg-background p-0 text-foreground shadow-lg backdrop:bg-black/50"
+    >
+      {request ? (
+        <div className="space-y-4 p-5">
+          <div className="space-y-1">
+            <p className="text-base font-semibold">{request.title}</p>
+            <p className="text-sm text-muted-foreground">{request.message}</p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={pending}
+              autoFocus={request.destructive}
+            >
+              Kembali
+            </Button>
+            <Button
+              type="button"
+              variant={request.destructive ? "destructive" : "default"}
+              onClick={onConfirm}
+              disabled={pending}
+              autoFocus={!request.destructive}
+            >
+              {request.confirmLabel}
+            </Button>
+          </div>
+        </div>
+      ) : null}
+    </dialog>
   )
 }
