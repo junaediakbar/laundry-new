@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { PageHeader } from "@/components/shared/page-header"
+import { workflowLabel } from "@/components/shared/status-badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { backendFetch } from "@/lib/backend"
@@ -120,6 +121,7 @@ export default async function OrderCalendarPage({
         {order.completedDate ? `${timeFmt.format(new Date(order.completedDate))} · ` : ""}
         {order.customer.name}
       </span>
+      <span className="block truncate text-[11px] font-medium opacity-90">{workflowLabel(order.workflowStatus)}</span>
     </Link>
   )
 
