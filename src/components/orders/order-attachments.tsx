@@ -78,17 +78,17 @@ export function OrderAttachments({
 
       <div className="border-t p-4">
         {previews.length > 0 ? (
-          <div className="mt-4 grid gap-3 md:grid-cols-3">
-            {previews.map((url) => (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
+            {previews.map((url, i) => (
               <a key={url} href={url} target="_blank" rel="noreferrer" className="block">
-                <div className="overflow-hidden rounded-md border bg-muted/20">
+                <div className="relative aspect-square overflow-hidden rounded-md border bg-muted/20">
                   <Image
                     src={url}
-                    alt="gambar nota"
-                    width={600}
-                    height={320}
+                    alt={`gambar ${i + 1}`}
+                    fill
+                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                     unoptimized
-                    className="h-40 w-full object-cover"
+                    className="object-cover"
                   />
                 </div>
               </a>

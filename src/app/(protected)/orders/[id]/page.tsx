@@ -139,7 +139,10 @@ export default async function OrderDetailPage({
 
   const orderId = order.id
   const backendBase = (process.env.BACKEND_BASE_URL || "http://localhost:8080").replace(/\/$/, "")
-  const orderImageUrls = resolveOrderImageUrls(backendBase, order.image, order.images)
+  const orderImageUrls = [
+    ...resolveOrderImageUrls(backendBase, order.image, order.images),
+    ...order.items.map((item) => item.image).filter((u): u is string => Boolean(u)),
+  ]
   /** Selaraskan dengan backend: ROUND(SUM(amount),0) >= ROUND(total,0) */
   const totalIdr = Math.round(Number(order.total))
   const paidIdr = Math.round(order.payments.reduce((s, p) => s + Number(p.amount), 0))
@@ -215,6 +218,12 @@ export default async function OrderDetailPage({
           <p className="text-sm text-destructive">{errMsg}</p>
         </Card>
       ) : null}
+      <OrderAttachments
+        orderId={orderId}
+        orderImageUrls={orderImageUrls}
+        attachments={attachmentRows}
+        canUpload
+      />
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -368,13 +377,6 @@ export default async function OrderDetailPage({
         upsertWorkAssignment={upsertWorkAssignmentAction}
         lockFilledAssignmentsForEmployee={session?.role === "employee"}
         viewerRole={session?.role}
-      />
-
-      <OrderAttachments
-        orderId={orderId}
-        orderImageUrls={orderImageUrls}
-        attachments={attachmentRows}
-        canUpload
       />
 
       <OrderDetailForms
