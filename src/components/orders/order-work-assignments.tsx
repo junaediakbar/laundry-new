@@ -770,8 +770,9 @@ function TaskGroup({
             </>
           )
           const labelEl = (
-            <p className="text-sm font-medium">
-              {task.label} <span className="text-xs text-muted-foreground">({formatPercentId(pct)}%)</span>
+            <p className="text-sm">
+              <span className="font-bold">{task.label}</span>{" "}
+              <span className="text-xs text-muted-foreground">({formatPercentId(pct)}%)</span>
             </p>
           )
 
