@@ -808,7 +808,15 @@ function TaskGroup({
                         form: e.currentTarget.form!,
                         imageUrl,
                         title: "Batalkan pengerjaan?",
-                        message: `Nama Anda akan dihapus dari "${task.label}" (${title}).`,
+                        message: (
+                          <>
+                            Nama Anda akan dihapus dari{" "}
+                            <strong className="font-semibold text-foreground">
+                              {task.label} ({title})
+                            </strong>
+                            .
+                          </>
+                        ),
                         confirmLabel: "Ya, batalkan",
                         destructive: true,
                       })
@@ -826,7 +834,14 @@ function TaskGroup({
                         form: e.currentTarget.form!,
                         imageUrl,
                         title: "Ambil pekerjaan ini?",
-                        message: `"${task.label}" (${title}) akan dicatat atas nama Anda.`,
+                        message: (
+                          <>
+                            <strong className="font-semibold text-foreground">
+                              {task.label} ({title})
+                            </strong>{" "}
+                            akan dicatat atas nama Anda.
+                          </>
+                        ),
                         confirmLabel: "Ya, saya kerjakan",
                       })
                     }
@@ -882,7 +897,7 @@ function TaskGroup({
 type ConfirmRequest = {
   form: HTMLFormElement
   title: string
-  message: string
+  message: React.ReactNode
   confirmLabel: string
   destructive?: boolean
   imageUrl?: string
