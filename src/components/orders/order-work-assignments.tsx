@@ -51,8 +51,10 @@ type OrderWorkAssignmentsProps = {
   items: OrderItemRow[]
   employees: EmployeeOption[]
   upsertWorkAssignment: (formData: FormData) => Promise<void>
-  /** Role karyawan: baris yang sudah ada penugasan tidak bisa diubah */
+  /** Role karyawan: hanya bisa klaim/batalkan pekerjaan untuk dirinya sendiri */
   lockFilledAssignmentsForEmployee?: boolean
+  /** employeeId milik user yang login (role karyawan) */
+  selfEmployeeId?: string
   /** Untuk menggabung ringkasan upah beberapa akun Owner */
   viewerRole?: string
 }
@@ -216,6 +218,7 @@ export function OrderWorkAssignments({
   employees,
   upsertWorkAssignment,
   lockFilledAssignmentsForEmployee = false,
+  selfEmployeeId,
   viewerRole,
 }: OrderWorkAssignmentsProps) {
   const [pending, startTransition] = useTransition()
@@ -621,6 +624,7 @@ export function OrderWorkAssignments({
                     selectedByItemAndTask={selectedByItemAndTask}
                     pending={pending}
                     lockFilledAssignmentsForEmployee={lockFilledAssignmentsForEmployee}
+                    selfEmployeeId={selfEmployeeId}
                     getPercent={makeGetPercent}
                     onSubmit={makeOnSubmit}
                   />
@@ -634,6 +638,7 @@ export function OrderWorkAssignments({
                     selectedByItemAndTask={selectedByItemAndTask}
                     pending={pending}
                     lockFilledAssignmentsForEmployee={lockFilledAssignmentsForEmployee}
+                    selfEmployeeId={selfEmployeeId}
                     getPercent={makeGetPercent}
                     onSubmit={makeOnSubmit}
                   />
@@ -647,6 +652,7 @@ export function OrderWorkAssignments({
                     selectedByItemAndTask={selectedByItemAndTask}
                     pending={pending}
                     lockFilledAssignmentsForEmployee={lockFilledAssignmentsForEmployee}
+                    selfEmployeeId={selfEmployeeId}
                     getPercent={makeGetPercent}
                     onSubmit={makeOnSubmit}
                   />
@@ -661,6 +667,7 @@ export function OrderWorkAssignments({
                       selectedByItemAndTask={selectedByItemAndTask}
                       pending={pending}
                       lockFilledAssignmentsForEmployee={lockFilledAssignmentsForEmployee}
+                    selfEmployeeId={selfEmployeeId}
                       getPercent={(_, fallback) => fallback}
                       onSubmit={makeOnSubmit}
                     />
@@ -714,6 +721,7 @@ function TaskGroup({
   selectedByItemAndTask,
   pending,
   lockFilledAssignmentsForEmployee,
+  selfEmployeeId,
   getPercent,
   onSubmit,
 }: {
@@ -725,6 +733,7 @@ function TaskGroup({
   selectedByItemAndTask: Map<string, string>
   pending: boolean
   lockFilledAssignmentsForEmployee?: boolean
+  selfEmployeeId?: string
   getPercent: (taskKey: string, fallbackPercent: number) => number
   onSubmit: (formData: FormData) => void
 }) {
@@ -744,29 +753,81 @@ function TaskGroup({
           const selectedEmployeeId =
             selectedByItemAndTask.get(`${itemId}:${task.key}`) ?? bensinDefaultId
           const pct = getPercent(task.key, task.percent)
-          const rowLocked =
-            Boolean(lockFilledAssignmentsForEmployee) && selectedEmployeeId.trim() !== ""
+          const hiddenFields = (
+            <>
+              <input type="hidden" name="orderId" value={orderId} />
+              <input type="hidden" name="orderItemId" value={itemId} />
+              <input type="hidden" name="taskType" value={task.key} />
+              <input type="hidden" name="percent" value={String(pct)} />
+            </>
+          )
+          const labelEl = (
+            <p className="text-sm font-medium">
+              {task.label} <span className="text-xs text-muted-foreground">({formatPercentId(pct)}%)</span>
+            </p>
+          )
+
+          if (lockFilledAssignmentsForEmployee) {
+            const assignedId = selectedByItemAndTask.get(`${itemId}:${task.key}`) ?? ""
+            const isMine = Boolean(selfEmployeeId) && assignedId === selfEmployeeId
+            const assignedName = assignedId
+              ? employees.find((e) => e.id === assignedId)?.name ?? "Karyawan lain"
+              : ""
+            // Bensin bukan pekerjaan orang; karyawan tidak bisa mengklaimnya.
+            const canClaim = !assignedId && !isBensinTask && Boolean(selfEmployeeId)
+            return (
+              <form
+                key={task.key}
+                action={(formData) => onSubmit(formData)}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/20 p-3"
+              >
+                {hiddenFields}
+                <input type="hidden" name="employeeId" value={isMine ? "" : selfEmployeeId ?? ""} />
+                <div>
+                  {labelEl}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {isMine ? "Dikerjakan oleh Anda" : assignedName || "Belum ada yang mengerjakan"}
+                  </p>
+                </div>
+                {isMine ? (
+                  <Button
+                    type="submit"
+                    size="sm"
+                    variant="outline"
+                    disabled={pending}
+                    onClick={(e) => {
+                      if (!confirm(`Batalkan pengerjaan "${task.label}"?`)) e.preventDefault()
+                    }}
+                  >
+                    Batalkan
+                  </Button>
+                ) : canClaim ? (
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={pending}
+                    onClick={(e) => {
+                      if (!confirm(`Anda yang mengerjakan "${task.label}"?`)) e.preventDefault()
+                    }}
+                  >
+                    Saya kerjakan
+                  </Button>
+                ) : null}
+              </form>
+            )
+          }
+
           return (
             <form
               key={task.key}
               action={(formData) => onSubmit(formData)}
               className="grid gap-2 rounded-md border bg-muted/20 p-3 sm:grid-cols-12 sm:items-center"
             >
-              <input type="hidden" name="orderId" value={orderId} />
-              <input type="hidden" name="orderItemId" value={itemId} />
-              <input type="hidden" name="taskType" value={task.key} />
-              <input type="hidden" name="percent" value={String(pct)} />
+              {hiddenFields}
 
+              <div className="sm:col-span-5">{labelEl}</div>
               <div className="sm:col-span-5">
-                <p className="text-sm font-medium">
-                  {task.label} <span className="text-xs text-muted-foreground">({formatPercentId(pct)}%)</span>
-                </p>
-                {rowLocked ? (
-                  <p className="mt-1 text-xs text-muted-foreground">Penugasan terkunci setelah diisi.</p>
-                ) : null}
-              </div>
-              <div className="sm:col-span-5">
-                <Select name="employeeId" defaultValue={selectedEmployeeId} disabled={pending || rowLocked}>
+                <Select name="employeeId" defaultValue={selectedEmployeeId} disabled={pending}>
                   <option value="">-</option>
                   {employees.map((e) => (
                     <option key={e.id} value={e.id}>
@@ -776,7 +837,7 @@ function TaskGroup({
                 </Select>
               </div>
               <div className="sm:col-span-2">
-                <Button type="submit" size="sm" className="w-full" disabled={pending || rowLocked}>
+                <Button type="submit" size="sm" className="w-full" disabled={pending}>
                   <Save className="h-4 w-4" />
                 </Button>
               </div>

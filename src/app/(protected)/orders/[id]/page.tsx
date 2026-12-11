@@ -205,6 +205,7 @@ export default async function OrderDetailPage({
           employees={employees}
           upsertWorkAssignment={upsertWorkAssignmentAction}
           lockFilledAssignmentsForEmployee
+          selfEmployeeId={session?.employeeId}
           viewerRole={session?.role}
         />
       </div>
