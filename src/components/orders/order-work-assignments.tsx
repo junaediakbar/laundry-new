@@ -495,6 +495,20 @@ export function OrderWorkAssignments({
                   </div>
                 </div>
 
+                {itemImage ? (
+                  <a href={itemImage} target="_blank" rel="noreferrer" className="mt-4 block">
+                    <img
+                      src={itemImage}
+                      alt={item.serviceType.name}
+                      className="h-64 w-full rounded-md object-cover border border-border/50 hover:border-border/80 transition-colors cursor-pointer"
+                    />
+                  </a>
+                ) : (
+                  <div className="mt-4 h-64 w-full rounded-md border border-dashed border-border/50 bg-muted/30 flex items-center justify-center">
+                    <span className="text-xs text-muted-foreground">No img</span>
+                  </div>
+                )}
+
                 {isEditing ? (
                   <div className="mt-4 space-y-4 rounded-lg border bg-muted/20 p-4">
                     <p className="text-sm font-semibold">Template Pekerjaan</p>
@@ -677,28 +691,6 @@ export function OrderWorkAssignments({
                       onSubmit={makeOnSubmit}
                     />
                   ) : null}
-                </div>
-
-                {/* Gambar item — full width di bawah semua kolom */}
-                <div className="mt-6 space-y-3">
-                  <p className="text-sm font-semibold">Gambar</p>
-                  {(() => {
-                    const images = resolveOrderImageUrls(getBackendBaseUrl(), item.image ?? null, null)
-                    const firstImage = images[0]
-                    return firstImage ? (
-                      <a href={firstImage} target="_blank" rel="noreferrer" className="block">
-                        <img
-                          src={firstImage}
-                          alt={item.serviceType.name}
-                          className="h-64 w-full rounded-md object-cover border border-border/50 hover:border-border/80 transition-colors cursor-pointer"
-                        />
-                      </a>
-                    ) : (
-                      <div className="h-64 w-full rounded-md border border-dashed border-border/50 bg-muted/30 flex items-center justify-center">
-                        <span className="text-xs text-muted-foreground">No img</span>
-                      </div>
-                    )
-                  })()}
                 </div>
               </div>
             )
