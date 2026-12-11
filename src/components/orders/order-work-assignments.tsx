@@ -404,6 +404,7 @@ export function OrderWorkAssignments({
               widthM: item.widthM,
             })
             const serviceKey = normalizeServiceName(item.serviceType.name)
+            const itemImage = resolveOrderImageUrls(getBackendBaseUrl(), item.image ?? null, null)[0]
             const isEditing = editingService === serviceKey
             const template = isEditing ? draftByService[serviceKey] ?? getTemplate(item.serviceType.name) : getTemplate(item.serviceType.name)
 
@@ -625,6 +626,7 @@ export function OrderWorkAssignments({
                     pending={pending}
                     lockFilledAssignmentsForEmployee={lockFilledAssignmentsForEmployee}
                     selfEmployeeId={selfEmployeeId}
+                    imageUrl={itemImage}
                     getPercent={makeGetPercent}
                     onSubmit={makeOnSubmit}
                   />
@@ -639,6 +641,7 @@ export function OrderWorkAssignments({
                     pending={pending}
                     lockFilledAssignmentsForEmployee={lockFilledAssignmentsForEmployee}
                     selfEmployeeId={selfEmployeeId}
+                    imageUrl={itemImage}
                     getPercent={makeGetPercent}
                     onSubmit={makeOnSubmit}
                   />
@@ -653,6 +656,7 @@ export function OrderWorkAssignments({
                     pending={pending}
                     lockFilledAssignmentsForEmployee={lockFilledAssignmentsForEmployee}
                     selfEmployeeId={selfEmployeeId}
+                    imageUrl={itemImage}
                     getPercent={makeGetPercent}
                     onSubmit={makeOnSubmit}
                   />
@@ -668,6 +672,7 @@ export function OrderWorkAssignments({
                       pending={pending}
                       lockFilledAssignmentsForEmployee={lockFilledAssignmentsForEmployee}
                     selfEmployeeId={selfEmployeeId}
+                    imageUrl={itemImage}
                       getPercent={(_, fallback) => fallback}
                       onSubmit={makeOnSubmit}
                     />
@@ -722,6 +727,7 @@ function TaskGroup({
   pending,
   lockFilledAssignmentsForEmployee,
   selfEmployeeId,
+  imageUrl,
   getPercent,
   onSubmit,
 }: {
@@ -734,6 +740,7 @@ function TaskGroup({
   pending: boolean
   lockFilledAssignmentsForEmployee?: boolean
   selfEmployeeId?: string
+  imageUrl?: string
   getPercent: (taskKey: string, fallbackPercent: number) => number
   onSubmit: (formData: FormData) => void
 }) {
@@ -799,6 +806,7 @@ function TaskGroup({
                     onClick={(e) =>
                       setConfirming({
                         form: e.currentTarget.form!,
+                        imageUrl,
                         title: "Batalkan pengerjaan?",
                         message: `Nama Anda akan dihapus dari "${task.label}" (${title}).`,
                         confirmLabel: "Ya, batalkan",
@@ -816,6 +824,7 @@ function TaskGroup({
                     onClick={(e) =>
                       setConfirming({
                         form: e.currentTarget.form!,
+                        imageUrl,
                         title: "Ambil pekerjaan ini?",
                         message: `"${task.label}" (${title}) akan dicatat atas nama Anda.`,
                         confirmLabel: "Ya, saya kerjakan",
@@ -876,6 +885,7 @@ type ConfirmRequest = {
   message: string
   confirmLabel: string
   destructive?: boolean
+  imageUrl?: string
 }
 
 /** Modal konfirmasi berbasis <dialog> native (Esc, backdrop, fokus terkunci). */
@@ -909,6 +919,13 @@ function ConfirmDialog({
     >
       {request ? (
         <div className="space-y-4 p-5">
+          {request.imageUrl ? (
+            <img
+              src={request.imageUrl}
+              alt="Foto item"
+              className="h-48 w-full rounded-md border border-border/50 object-cover"
+            />
+          ) : null}
           <div className="space-y-1">
             <p className="text-base font-semibold">{request.title}</p>
             <p className="text-sm text-muted-foreground">{request.message}</p>
