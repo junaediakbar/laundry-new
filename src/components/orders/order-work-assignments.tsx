@@ -741,6 +741,7 @@ function TaskGroup({
   const [confirming, setConfirming] = useState<ConfirmRequest | null>(null)
   const detailsRef = useRef<HTMLDetailsElement>(null)
   const total = tasks.reduce((sum, t) => sum + getPercent(t.key, t.percent), 0)
+  const unfilled = tasks.filter((t) => !selectedByItemAndTask.has(`${itemId}:${t.key}`)).length
 
   // Akordeon hanya di mobile; di desktop (lg) grup selalu terbuka.
   // ponytail: dicek saat mount saja, resize mobile↔desktop tidak membuka ulang
@@ -759,6 +760,11 @@ function TaskGroup({
         <span className="flex items-center gap-2 text-sm font-semibold">
           <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 lg:hidden" />
           {title}
+          {unfilled > 0 ? (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+              {unfilled} belum diisi
+            </span>
+          ) : null}
         </span>
         <span className="text-xs font-semibold text-muted-foreground">Total {formatPercentId(total)}%</span>
       </summary>
