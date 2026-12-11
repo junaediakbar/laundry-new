@@ -1,9 +1,11 @@
 "use client"
 
 import { useRef, useTransition } from "react"
+import { Loader2 } from "lucide-react"
 import { useRouter } from "next/navigation"
 
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 
 type NavigateButtonProps = {
   href: string
@@ -40,7 +42,8 @@ export function NavigateButton({
       type="button"
       variant={variant}
       size={size}
-      className={className}
+      className={cn("relative", className)}
+      aria-busy={pending}
       disabled={pending}
       onMouseEnter={prefetchOnce}
       onFocus={prefetchOnce}
@@ -51,7 +54,14 @@ export function NavigateButton({
         })
       }}
     >
-      {pending ? loadingLabel : label}
+      {/* Label keeps its space while loading so the button width (and table column) don't shift. */}
+      <span className={pending ? "invisible" : undefined}>{label}</span>
+      {pending ? (
+        <>
+          <Loader2 className="absolute h-4 w-4 animate-spin" aria-hidden />
+          <span className="sr-only">{loadingLabel}</span>
+        </>
+      ) : null}
     </Button>
   )
 }
