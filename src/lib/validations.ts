@@ -75,7 +75,10 @@ export const serviceTypeSchema = z.object({
 export const orderSchema = z.object({
   customerId: z.string().min(1, 'Pelanggan wajib dipilih'),
   receivedDate: z.string().optional(),
-  completedDate: z.string().optional(),
+  completedDate: z
+    .string({ error: 'Tanggal selesai wajib diisi' })
+    .trim()
+    .min(1, 'Tanggal selesai wajib diisi'),
   items: z
     .array(
       z.object({

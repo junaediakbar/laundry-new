@@ -44,11 +44,15 @@ export function OrderScheduleFields() {
         />
       </div>
       <div className="space-y-2">
-        <Label htmlFor="completedDate">Tanggal &amp; jam selesai</Label>
+        <Label htmlFor="completedDate">
+          Tanggal &amp; jam selesai <span className="text-destructive">*</span>
+        </Label>
         <Input
           id="completedDate"
           name="completedDate"
           type="datetime-local"
+          required
+          min={receivedDate || undefined}
           value={completedDate}
           onChange={(e) => setCompletedDate(e.target.value)}
         />

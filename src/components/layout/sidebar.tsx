@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import {
   BarChart3,
+  CalendarDays,
   Droplets,
   FileText,
   Home,
@@ -23,6 +24,7 @@ const staffMenus = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/customers", label: "Pelanggan", icon: Users },
   { href: "/orders", label: "Pesanan", icon: ReceiptText },
+  { href: "/orders/calendar", label: "Kalender Nota", icon: CalendarDays },
   { href: "/service-types", label: "Jenis Pesanan", icon: Tags },
   { href: "/delivery-planning", label: "Perencanaan Pengiriman", icon: Truck },
   { href: "/employees", label: "Tim & akun", icon: UserCog },
@@ -32,6 +34,7 @@ const staffMenus = [
 const employeeMenus = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
   { href: "/orders", label: "Daftar Nota", icon: ReceiptText },
+  { href: "/orders/calendar", label: "Kalender Nota", icon: CalendarDays },
 ] as const
 
 type SidebarProps = {
