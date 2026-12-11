@@ -3,6 +3,7 @@ import { ArrowLeft, Calendar, ReceiptText } from "lucide-react"
 import { PageHeader } from "@/components/shared/page-header"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { Select } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { OrderImageCell } from "@/components/employees/order-image-cell"
@@ -245,26 +246,18 @@ export default async function EmployeePerformancePage({ searchParams }: Employee
               name="month"
               defaultValue={displayMonth}
             />
-            <select
-              name="dateBasis"
-              defaultValue={dateBasis}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
+            <Select name="dateBasis" defaultValue={dateBasis}>
               <option value="order">Tanggal Nota</option>
               <option value="work">Tanggal Pengerjaan</option>
-            </select>
-            <select
-              name="employeeId"
-              defaultValue={selectedEmployeeId ?? ""}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-            >
+            </Select>
+            <Select name="employeeId" defaultValue={selectedEmployeeId ?? ""}>
               <option value="">Semua Karyawan</option>
               {activeEmployees.map((emp) => (
                 <option key={emp.id} value={emp.id}>
                   {emp.name}
                 </option>
               ))}
-            </select>
+            </Select>
             <Button type="submit">Terapkan</Button>
           </div>
         </form>
