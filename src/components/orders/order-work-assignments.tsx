@@ -17,6 +17,8 @@ function getBackendBaseUrl(): string {
   return raw.endsWith("/") ? raw.slice(0, -1) : raw
 }
 
+const DESKTOP_MQ = "(min-width: 1024px)" // = breakpoint lg Tailwind
+
 type EmployeeOption = {
   id: string
   name: string
@@ -628,7 +630,7 @@ export function OrderWorkAssignments({
                 ) : null}
 
                 {/* Task groups grid */}
-                <div className="mt-4 space-y-3">
+                <div className="mt-4 grid gap-3 lg:grid-cols-3 lg:gap-6">
                   {/* Jemput */}
                   <TaskGroup
                     title={template.groups[0]?.title ?? "Jemput"}
@@ -737,17 +739,30 @@ function TaskGroup({
   onSubmit: (formData: FormData) => void
 }) {
   const [confirming, setConfirming] = useState<ConfirmRequest | null>(null)
+  const detailsRef = useRef<HTMLDetailsElement>(null)
   const total = tasks.reduce((sum, t) => sum + getPercent(t.key, t.percent), 0)
+
+  // Akordeon hanya di mobile; di desktop (lg) grup selalu terbuka.
+  // ponytail: dicek saat mount saja, resize mobile↔desktop tidak membuka ulang
+  useEffect(() => {
+    if (detailsRef.current && window.matchMedia(DESKTOP_MQ).matches) detailsRef.current.open = true
+  }, [])
+
   return (
-    <details className="group rounded-lg border">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 [&::-webkit-details-marker]:hidden">
+    <details ref={detailsRef} className="group rounded-lg border lg:border-0">
+      <summary
+        onClick={(e) => {
+          if (window.matchMedia(DESKTOP_MQ).matches) e.preventDefault()
+        }}
+        className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 lg:cursor-default lg:px-0 lg:pt-0 [&::-webkit-details-marker]:hidden"
+      >
         <span className="flex items-center gap-2 text-sm font-semibold">
-          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+          <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 lg:hidden" />
           {title}
         </span>
         <span className="text-xs font-semibold text-muted-foreground">Total {formatPercentId(total)}%</span>
       </summary>
-      <div className="space-y-3 border-t p-3">
+      <div className="space-y-3 border-t p-3 lg:border-0 lg:p-0">
         {tasks.map((task) => {
           const isBensinTask = task.key === "pickup_bensin" || task.key === "dropoff_bensin"
           const bensinDefaultId = isBensinTask
