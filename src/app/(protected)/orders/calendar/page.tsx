@@ -22,6 +22,8 @@ const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
 const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ })
 const timeFmt = new Intl.DateTimeFormat("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false })
 const agendaDayFmt = new Intl.DateTimeFormat("id-ID", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+const rangeFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+const monthShortFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" })
 const pad = (n: number) => String(n).padStart(2, "0")
 
 function isDone(status: string) {
@@ -65,19 +67,24 @@ export default async function OrderCalendarPage({
 }: {
   searchParams?: { month?: string }
 }) {
-  const { year, month } = parseMonth(searchParams?.month)
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  const leadingBlanks = (new Date(Date.UTC(year, month - 1, 1)).getUTCDay() + 6) % 7 // Senin = kolom pertama
-  const monthKey = `${year}-${pad(month)}`
   const todayKey = dayKeyFmt.format(new Date())
-  const monthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(
-    new Date(Date.UTC(year, month - 1, 1)),
+  // Tanpa ?month: jendela bergulir 5 minggu mulai hari ini (WITA); dengan ?month: satu bulan penuh.
+  const rolling = !searchParams?.month
+  const { year, month } = parseMonth(searchParams?.month)
+  const start = rolling ? new Date(`${todayKey}T00:00:00Z`) : new Date(Date.UTC(year, month - 1, 1))
+  const dayCount = rolling ? 35 : new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const dayKeys = Array.from({ length: dayCount }, (_, i) =>
+    new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10),
   )
+  const leadingBlanks = (start.getUTCDay() + 6) % 7 // Senin = kolom pertama
+  const heading = rolling
+    ? rangeFmt.formatRange(start, new Date(`${dayKeys[dayCount - 1]}T00:00:00Z`))
+    : new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" }).format(start)
 
   let orders: CalendarOrder[] = []
   let error: string | null = null
   try {
-    orders = await fetchMonthOrders(`${monthKey}-01`, `${monthKey}-${pad(daysInMonth)}`)
+    orders = await fetchMonthOrders(dayKeys[0], dayKeys[dayCount - 1])
   } catch (e) {
     error = e instanceof Error ? e.message : "Gagal memuat kalender nota"
   }
@@ -89,10 +96,7 @@ export default async function OrderCalendarPage({
     byDay.set(key, [...(byDay.get(key) ?? []), order])
   }
 
-  const days = Array.from({ length: daysInMonth }, (_, i) => {
-    const key = `${monthKey}-${pad(i + 1)}`
-    return { day: i + 1, key, orders: byDay.get(key) ?? [] }
-  })
+  const days = dayKeys.map((key) => ({ day: Number(key.slice(8)), key, orders: byDay.get(key) ?? [] }))
   const busyDays = days.filter((d) => d.orders.length > 0)
 
   const chipClass = (order: CalendarOrder, dayKey: string) =>
@@ -129,7 +133,7 @@ export default async function OrderCalendarPage({
             <ChevronLeft className="h-4 w-4" />
           </Button>
         </Link>
-        <h2 className="min-w-40 text-center text-lg font-semibold capitalize">{monthLabel}</h2>
+        <h2 className="min-w-40 text-center text-lg font-semibold capitalize">{heading}</h2>
         <Link href={`/orders/calendar?month=${monthParam(year, month + 1)}`} aria-label="Bulan berikutnya">
           <Button variant="outline" size="sm" tabIndex={-1}>
             <ChevronRight className="h-4 w-4" />
@@ -137,7 +141,7 @@ export default async function OrderCalendarPage({
         </Link>
         <Link href="/orders/calendar">
           <Button variant="secondary" size="sm" tabIndex={-1}>
-            Bulan ini
+            Hari ini
           </Button>
         </Link>
         <div className="flex w-full flex-wrap gap-3 text-xs text-muted-foreground sm:ml-auto sm:w-auto">
@@ -178,11 +182,11 @@ export default async function OrderCalendarPage({
               <div className="flex items-center justify-between">
                 <span
                   className={cn(
-                    "flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium",
+                    "flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-medium",
                     key === todayKey && "bg-primary text-primary-foreground",
                   )}
                 >
-                  {day}
+                  {day === 1 && rolling ? monthShortFmt.format(new Date(`${key}T00:00:00Z`)) : day}
                 </span>
                 {dayOrders.length > 0 ? (
                   <span className="text-[11px] text-muted-foreground">{dayOrders.length} nota</span>
@@ -200,7 +204,7 @@ export default async function OrderCalendarPage({
       <div className="space-y-3 md:hidden">
         {busyDays.length === 0 && !error ? (
           <Card>
-            <p className="text-center text-sm text-muted-foreground">Tidak ada nota bulan ini.</p>
+            <p className="text-center text-sm text-muted-foreground">Tidak ada nota {rolling ? "5 minggu ke depan" : "bulan ini"}.</p>
           </Card>
         ) : null}
         {busyDays.map(({ key, orders: dayOrders }) => (
