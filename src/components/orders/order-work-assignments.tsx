@@ -810,11 +810,9 @@ function TaskGroup({
                         title: "Batalkan pengerjaan?",
                         message: (
                           <>
-                            Nama Anda akan dihapus dari{" "}
-                            <strong className="font-semibold text-foreground">
-                              {task.label} ({title})
-                            </strong>
-                            .
+                            <strong className="block text-xl font-bold text-foreground">{task.label}</strong>
+                            <span className="block text-xs uppercase tracking-wide">{title}</span>
+                            <span className="mt-2 block">Nama Anda akan dihapus dari pekerjaan ini.</span>
                           </>
                         ),
                         confirmLabel: "Ya, batalkan",
@@ -836,10 +834,9 @@ function TaskGroup({
                         title: "Ambil pekerjaan ini?",
                         message: (
                           <>
-                            <strong className="font-semibold text-foreground">
-                              {task.label} ({title})
-                            </strong>{" "}
-                            akan dicatat atas nama Anda.
+                            <strong className="block text-xl font-bold text-foreground">{task.label}</strong>
+                            <span className="block text-xs uppercase tracking-wide">{title}</span>
+                            <span className="mt-2 block">Pekerjaan ini akan dicatat atas nama Anda.</span>
                           </>
                         ),
                         confirmLabel: "Ya, saya kerjakan",
